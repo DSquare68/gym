@@ -12,10 +12,17 @@ import com.github.dsquare68.gym.seed.ExerciseSeed;
 import com.github.dsquare68.gym.seed.TrainingSeed;
 import com.github.dsquare68.gym.entity.TrainingRecord;
 import com.github.dsquare68.gym.view.MainView;
+import com.github.dsquare68.gym.sdui.GymSduiController;
+import com.github.dsquare68.gym.sdui.GymSduiProvider;
+import com.github.dsquare68.gym.sdui.JpaGymStore;
+import com.github.dsquare68.homeforgeapi.sdui.SduiProvider;
+import com.github.dsquare68.homeforgeapi.user.HubUser;
 
+import java.time.Clock;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.pf4j.Extension;
 
@@ -50,6 +57,7 @@ public class HubPluginImpl implements HubPlugin {
 
 	private HubApi api;
 	private GymPersistence persistence;
+	private GymSduiProvider sdui;
 
 	// -----------------------------------------------------------------------
 	// HubPlugin SPI
@@ -91,6 +99,7 @@ public class HubPluginImpl implements HubPlugin {
 		this.api = api;
 
 		prepareDatabase();
+		sdui = new GymSduiProvider(new JpaGymStore(persistence), Clock.systemDefaultZone());
 
 		api.dashboard().registerWidget(WidgetDescriptor.builder().id(PluginInfo.PLUGIN_ID + ".summary")
 				.title(PluginInfo.PLUGIN_NAME).order(50).build());
@@ -99,6 +108,36 @@ public class HubPluginImpl implements HubPlugin {
 	@Override
 	public List<PluginRoute> routes() {
 		return List.of(new PluginRoute("", MainView.class));
+	}
+
+	/** Mobile screens; see {@code docs/SDUI_GYM_SCREENS.md}. */
+	@Override
+	public Optional<SduiProvider> sdui() {
+		return Optional.ofNullable(sdui);
+	}
+
+	/**
+	 * Serves {@link #sdui()} at {@code /api/plugins/gym/screens|actions|options}
+	 * until HUB has generic endpoints for it. The old {@code PostCalls} /
+	 * {@code GetCalls} are deliberately not registered here (they rely on
+	 * {@code @Autowired}, which HUB does not do for plugin controllers).
+	 */
+	@Override
+	public List<Object> restControllers() {
+		return sdui == null ? List.of() : List.of(new GymSduiController(sdui, this::currentUserOrNull));
+	}
+
+	/** The logged-in HUB user, or {@code null}: {@code /api/plugins/**} is open to anonymous callers. */
+	private HubUser currentUserOrNull() {
+		HubApi current = api;
+		if (current == null) {
+			return null;
+		}
+		try {
+			return current.user().currentUser();
+		} catch (IllegalStateException e) {
+			return null;
+		}
 	}
 
 	/**
@@ -111,6 +150,7 @@ public class HubPluginImpl implements HubPlugin {
 		if (api != null) {
 			api.dashboard().unregisterWidget(PluginInfo.PLUGIN_ID + ".summary");
 		}
+		sdui = null;
 		closePersistence();
 		this.api = null;
 	}

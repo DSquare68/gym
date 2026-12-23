@@ -30,6 +30,9 @@ public interface ExerciseNameRepository extends JpaRepository<ExerciseName, Long
     /** The whole catalogue - seeded and user-added alike - grouped for the picker. */
     List<ExerciseName> findAllByOrderByCategoryAscNameAsc();
 
+    /** Autocomplete: names containing {@code part}, case ignored ({@code ""} matches all). */
+    List<ExerciseName> findTop50ByNameContainingIgnoreCaseOrderByNameAsc(String part);
+
     /**
      * Persists the seed set, skipping names that are already there.
      *

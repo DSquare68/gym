@@ -59,6 +59,21 @@ public interface TrainingRepository extends JpaRepository<TrainingRecord, Long> 
 	@Query(value = "SELECT DISTINCT NAME_SCHEMA FROM gym_schema.TRAININGS where IS_SCHEMA=1", nativeQuery = true)
 	Set<String> getSchemaNames();
 
+	/** Highest ID_TRAINING, 0 on an empty table (unlike {@link #getMaxIDTrainingRecord()}). */
+	@Query(value = "SELECT COALESCE(MAX(ID_TRAINING), 0) FROM gym_schema.TRAININGS", nativeQuery = true)
+	long maxTrainingId();
+
+	/** Highest SCHEMA, 0 on an empty table (unlike {@link #getMaxIDSchema()}). */
+	@Query(value = "SELECT COALESCE(MAX(SCHEMA), 0) FROM gym_schema.TRAININGS", nativeQuery = true)
+	int maxSchemaId();
+
+	@Query(value = "SELECT COUNT(*) FROM gym_schema.TRAININGS where IS_SCHEMA=1 and SCHEMA=?1", nativeQuery = true)
+	long countSchemaRows(int schema);
+
+	/** One row per template: [SCHEMA, NAME_SCHEMA], by name. */
+	@Query(value = "SELECT SCHEMA, MIN(NAME_SCHEMA) FROM gym_schema.TRAININGS where IS_SCHEMA=1 GROUP BY SCHEMA ORDER BY MIN(NAME_SCHEMA)", nativeQuery = true)
+	List<Object[]> schemaIdsAndNames();
+
 	/**
 	 * Persists seed schemes, skipping any whose {@code NAME_SCHEMA} is already
 	 * stored as a template, so re-running never duplicates or overwrites a scheme

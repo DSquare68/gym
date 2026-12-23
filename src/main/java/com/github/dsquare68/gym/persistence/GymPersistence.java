@@ -3,8 +3,10 @@ package com.github.dsquare68.gym.persistence;
 import javax.sql.DataSource;
 
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.transaction.PlatformTransactionManager;
 
 import com.github.dsquare68.gym.repository.ExerciseNameRepository;
+import com.github.dsquare68.gym.repository.SduiSubmissionRepository;
 import com.github.dsquare68.gym.repository.TrainingRepository;
 import com.github.dsquare68.gym.service.ExerciseNamesServiceImpl;
 import com.github.dsquare68.gym.service.TrainingServiceImpl;
@@ -73,6 +75,14 @@ public final class GymPersistence implements AutoCloseable {
 
     public TrainingRepository trainings() {
         return context.getBean(TrainingRepository.class);
+    }
+
+    public SduiSubmissionRepository sduiSubmissions() {
+        return context.getBean(SduiSubmissionRepository.class);
+    }
+
+    public PlatformTransactionManager transactionManager() {
+        return context.getBean(PlatformTransactionManager.class);
     }
 
     public TrainingServiceImpl trainingService() {
